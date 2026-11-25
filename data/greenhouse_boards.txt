@@ -1,0 +1,11 @@
+# Greenhouse board tokens - one per line. Copy this file to "greenhouse_boards.txt" and add yours.
+#
+# How to find a token: open an employer's careers page. If the address looks like
+#   https://boards.greenhouse.io/exampletoken      or
+#   https://job-boards.greenhouse.io/exampletoken
+# then the token is the last part ("exampletoken").
+#
+# Add only employers that hire in the Orlando area. Lines starting with # are ignored.
+# (No real tokens are listed here on purpose: add ones you have checked yourself.)
+#
+# exampletoken
