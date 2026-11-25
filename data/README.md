@@ -1,0 +1,33 @@
+# Data sources and imports
+
+Downloaded datasets stay local (`data/raw/` is git-ignored). Record release dates, file names and retrieval dates for your report.
+
+## Adzuna job postings (collected by the app)
+Needs `ADZUNA_APP_ID` and `ADZUNA_APP_KEY` in `.env`. Run `python -m laboriq ingest-adzuna`. Raw responses are archived in `data/raw/adzuna_*.json`.
+Results are a convenience sample of indexed postings, not a census. Follow Adzuna's terms, quotas and attribution rules.
+
+## Greenhouse job boards (collected by the app, no key)
+List employer board tokens in `data/greenhouse_boards.txt` (template: `greenhouse_boards.example.txt`), then run
+`python -m laboriq ingest-greenhouse`. Public read-only API: <https://developers.greenhouse.io/job-board.html>. Raw results go to
+`data/raw/greenhouse_*.json`. Only Orlando-area, title-matched jobs are stored. Coverage is limited to the employers you list.
+
+## BLS OEWS (you download this)
+1. Go to the [BLS OEWS tables page](https://www.bls.gov/oes/tables.htm).
+2. Download the **metropolitan and nonmetropolitan area** file (named like `MSA_M2024_dl.xlsx` inside the zip; the exact name changes by year).
+3. Run `python -m laboriq import-oews path/to/MSA_M2024_dl.xlsx`.
+
+The importer keeps Orlando-Kissimmee-Sanford rows (area code 36740), detailed occupations only. Suppressed values (`*`, `**`, `#`) become empty.
+The reference year is guessed from the file name; override with `--year 2024`. OEWS is an annual cross-sectional estimate, not a time series.
+If the file lacks the expected columns the importer says so. BLS column names occasionally change; adjust `benchmarks.py` if needed.
+
+## O*NET (you download this)
+1. Download a database release from the [O*NET Resource Center](https://www.onetcenter.org/database.html) and follow its license/attribution terms.
+2. Find **Skills.txt** (tab-separated) in the release.
+3. Run `python -m laboriq import-onet path/to/Skills.txt`.
+
+Importance (IM) and level (LV) scores are averaged up to 6-digit SOC codes and joined to occupations through the crosswalk in `config.py`.
+O*NET describes what occupations require; it is not posting data.
+
+## SOC crosswalk caution
+`config.SOC_CROSSWALK` is a **suggested starting point**, not an official mapping. Several groups share a code or have no exact SOC match.
+Review it at <https://www.bls.gov/soc/> and note any changes in your report.
