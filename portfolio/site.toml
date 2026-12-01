@@ -1,0 +1,28 @@
+# Facts shown on the web page, its PDF and the slides. The words live in page.md and slides.md.
+# After editing, run:  .venv/bin/python portfolio/build.py   (add --pdf to make the PDFs too)
+
+title = "LABORIQ"
+# REWRITE IN YOUR OWN WORDS (one sentence: what it does and what it refuses to do)
+tagline = "Shows which Orlando tech jobs exist, what they pay and where the next ten years point, and tests a forecast that refuses to oversell what the data can support."
+author = "Shannon Beringer"
+role = "Capstone project · Data Analytics with AI"
+program = "Rollins College DTAC · Fall 2026"
+accent = "#5B34A8"        # purple; any color you like, as #rrggbb
+talk_minutes = 5          # the Dec 8 talk; the build warns when the deck is too long for it
+
+# The system's steps, in order. [[pipeline]] in page.md or slides.md draws them as a row of boxes.
+pipeline = [
+  "BLS files and job-board APIs",
+  "Clean and map ten occupations",
+  "Store in Turso",
+  "Weekly statistics and skills",
+  "Flag unusual weeks",
+  "Four-week forecasts",
+  "Dashboard with real and demo labels",
+]
+
+[links]
+app = ""        # no deployed app yet; add the https://....streamlit.app address if you deploy
+repo = "https://github.com/Rollins-College-DTAC/shannon_final_project"
+video = ""      # optional: a short overview video
+linkedin = ""   # optional: your LinkedIn address, if you want it public
