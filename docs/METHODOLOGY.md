@@ -1,8 +1,14 @@
 # Methodology
 
 ## Data flow
-Adzuna API → raw JSON (`data/raw/`) → `normalize()` → SQLite `job_postings` → weekly counts → statistics / anomalies / forecasts → dashboard.
+Adzuna API → raw JSON (`data/raw/`) → `normalize()` → database `job_postings` (Turso, or local SQLite if Turso is not configured) → weekly counts → statistics / anomalies / forecasts → dashboard.
 OEWS and O*NET files are imported separately into `oews_wages` and `onet_skills`.
+
+## Storage
+Tables are created with identical SQL on Turso and SQLite. `db.py` talks to Turso over its HTTPS interface (`POST /v2/pipeline`,
+Bearer token), sending rows in batches of 200 inside transactions. Settings come from `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`
+(`.env` locally, Secrets box on Streamlit Cloud). Safeguards: credentials never appear in messages; an explicit file path always means
+local SQLite; synthetic demo rows are refused in the real database unless loaded by `demo-turso`, and demo and real rows are never mixed.
 
 ## Collection
 One Adzuna search per occupation using the exact title phrase (`what_phrase`) within `ADZUNA_DISTANCE_KM` of the location.

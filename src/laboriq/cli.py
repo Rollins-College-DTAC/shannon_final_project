@@ -6,7 +6,7 @@ from pathlib import Path
 
 from . import benchmarks, db, greenhouse, ingest, pipeline, scheduler
 from .analytics import weekly_counts
-from .config import DATA, DEFAULT_DB, OCCUPATIONS
+from .config import DATA, OCCUPATIONS
 from .demo import demo_records
 from .forecasting import run_forecasts
 
@@ -15,7 +15,10 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="laboriq", description="LABORIQ labor-market data tools")
     sub = p.add_subparsers(dest="command", required=True)
 
-    sub.add_parser("init-db", help="create the empty SQLite database")
+    sub.add_parser("init-db", help="create the empty tables (in Turso if configured, else local SQLite)")
+    sub.add_parser("check-turso", help="test the Turso connection (prints status only, never your keys)")
+    sub.add_parser("demo-turso", help="load SYNTHETIC demo data into the real database (Turso) for a demo; refused if real data exists")
+    sub.add_parser("clear-demo", help="delete only synthetic demo rows from the real database")
 
     d = sub.add_parser("demo-db", help="write SYNTHETIC demo data to a separate demo database")
     d.add_argument("--out", default=str(DATA / "demo" / "laboriq_demo.sqlite"))
@@ -89,7 +92,22 @@ def main(argv=None) -> int:
         if args.command == "init-db":
             with db.connect():
                 pass
-            print(f"Database ready: {DEFAULT_DB}")
+            print(f"Database ready: {db.backend_name()}.")
+        elif args.command == "check-turso":
+            if not db.turso_configured():
+                raise ValueError("Turso is not configured. Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in .env "
+                                 "(see README). Until then the project uses a local SQLite file.")
+            info = db.check_connection()
+            print(f"Connected to {info['backend']}: {info['postings']:,} postings stored "
+                  f"({info['demo_rows']:,} of them synthetic demo rows).")
+        elif args.command == "demo-turso":
+            if not db.turso_configured():
+                raise ValueError("Turso is not configured; set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN first.")
+            n = db.upsert_postings(pipeline.normalize(demo_records(), source="synthetic_demo"), allow_demo=True)
+            print(f"Loaded {n:,} SYNTHETIC demo postings into Turso. The dashboard will label them as demo data. "
+                  "Remove them later with `python -m laboriq clear-demo`.")
+        elif args.command == "clear-demo":
+            print(f"Deleted {db.clear_demo_rows():,} synthetic demo rows from {db.backend_name()}. Real rows were not touched.")
         elif args.command == "demo-db":
             df = pipeline.normalize(demo_records(), source="synthetic_demo")
             n = db.upsert_postings(df, args.out)
@@ -100,7 +118,7 @@ def main(argv=None) -> int:
             df = pipeline.normalize(records)
             n = db.upsert_postings(df)
             db.log_run("adzuna", f"pages={args.pages}, terms={args.terms_per_occupation}", len(records))
-            print(f"Fetched {len(records):,} records; stored {n:,} unique postings in {DEFAULT_DB}.")
+            print(f"Fetched {len(records):,} records; stored {n:,} unique postings in {db.backend_name()}.")
         elif args.command == "ingest-greenhouse":
             print(_run_greenhouse(args.boards_file))
         elif args.command == "daily":
@@ -153,7 +171,7 @@ def main(argv=None) -> int:
             if not weekly.empty:
                 _, _, summary = run_forecasts(weekly)
                 print(summary.to_string(index=False))
-    except (ingest.IngestionError, greenhouse.GreenhouseError, ValueError, FileNotFoundError) as exc:
+    except (ingest.IngestionError, greenhouse.GreenhouseError, db.TursoError, ValueError, FileNotFoundError) as exc:
         print(f"Error: {exc}")
         return 1
     return 0

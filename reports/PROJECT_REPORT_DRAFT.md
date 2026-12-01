@@ -11,11 +11,11 @@
 ---
 
 ## 1. Executive summary
-LABORIQ is a Python system for analyzing advertised technology jobs in the Orlando metro area. It stores postings in SQLite, cleans and
+LABORIQ is a Python system for analyzing advertised technology jobs in the Orlando metro area. It stores postings in Turso (a hosted, SQLite-compatible database, with a local SQLite fallback), cleans and
 classifies them into ten technology occupations, extracts skills, flags unusual weeks, and produces four-week forecasts of weekly posting
 counts using a moving-average baseline, Ridge regression and Random Forest. A Streamlit/Plotly dashboard presents the results. The
 system was demonstrated end to end on 28,409 synthetic postings covering 104 weeks (2024-01-01 to 2025-12-28), and verified by a
-47-test automated suite. No claims about real labor demand are made.
+58-test automated suite. No claims about real labor demand are made.
 
 ## 2. Problem and questions
 Which technology occupations are advertised in the Orlando area, how do weekly posting counts and required skills change over time, and
@@ -33,13 +33,14 @@ network engineer, cloud engineer, IT project manager, AI/ML engineer. Postings t
 | Greenhouse Job Board API | Job postings (public, per employer) | Collector built and tested with mocked responses. Live check of ~20 candidate employer boards found only two valid boards with Orlando-area jobs and none with matching technology titles, so it was **not used**. |
 | BLS OEWS | Employment and wage benchmarks (annual) | Importer built and tested on a fabricated sample file. **No real file imported.** |
 | O*NET | Occupation skill reference | Importer built and tested on a fabricated sample file. **No real file imported.** |
+| Turso | Hosted SQLite-compatible database | Client built from Turso's HTTP documentation and tested against a mock server (58 tests). **[Update after live test: connection verified with the author's own Turso database on ____.]** |
 | Synthetic generator | Demonstration data | **Used for every result below.** |
 
 Because the real sources were unavailable, the dashboard's Benchmarks tab is empty and no real wage or skill-requirement comparison is presented.
 
 ## 5. System design and data workflow
 Raw JSON → `normalize()` (flatten fields, parse dates, drop empty titles, de-duplicate on id, keyword occupation mapping, salary
-cleaning without imputation, Monday-based week labels) → SQLite (`job_postings`, `oews_wages`, `onet_skills`, `collection_runs`) →
+cleaning without imputation, Monday-based week labels) → Turso/SQLite (`job_postings`, `oews_wages`, `onet_skills`, `collection_runs`) →
 weekly counts (zero-filled, incomplete final week dropped) → statistics / anomalies / skills / forecasts → dashboard.
 
 Safeguards: credentials only in environment variables or a git-ignored `.env`; error messages never include keys; demo rows are refused
@@ -120,7 +121,7 @@ validate the SOC crosswalk; audit occupation and skill matching; and re-run the 
 ```bash
 cd LABORIQ && python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest            # 47 tests
+python -m pytest            # 58 tests
 streamlit run app.py        # demo dashboard; demo seed = 7
 ```
 Environment: Python 3.9, pandas 2.3, scikit-learn 1.6, scipy 1.13, Streamlit 1.50, Plotly 6.9. Source: `src/laboriq/`; method details: `docs/METHODOLOGY.md`.

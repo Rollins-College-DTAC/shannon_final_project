@@ -13,7 +13,7 @@ O*NET skill benchmarks alongside.
 | Part | File |
 |---|---|
 | Ten occupations, SOC crosswalk, skill keywords, forecast rules | `src/laboriq/config.py` |
-| SQLite storage (postings, OEWS, O*NET, run log) | `src/laboriq/db.py` |
+| Database layer: **Turso** (hosted, SQLite-compatible) with a local SQLite fallback | `src/laboriq/db.py` |
 | Adzuna collection (one search per occupation, raw JSON archived) | `src/laboriq/ingest.py` |
 | Greenhouse collection (public job boards, no key) | `src/laboriq/greenhouse.py` |
 | Cleaning, de-duplication, occupation mapping | `src/laboriq/pipeline.py` |
@@ -37,6 +37,7 @@ cd /Users/shannon/Documents/LABORIQ
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+pip install -e .      # one-time: lets `python -m laboriq ...` find the project code
 streamlit run app.py
 ```
 
@@ -47,6 +48,33 @@ The dashboard opens in your browser with a red **DEMO DATA — SYNTHETIC** banne
 ```bash
 python -m pytest
 ```
+
+## 2B. Use Turso as the database (hosted SQLite)
+
+By default the project uses a local SQLite file. If you set two values, it uses your **Turso** database instead, with the same
+tables, and a deployed Streamlit app can read the same data.
+
+1. Create a free account at [app.turso.tech](https://app.turso.tech) and create a database (any name, any nearby region).
+2. On the database page, copy the **URL** (starts with `libsql://`) and click **Create token** to get a token. Turso shows the
+   token only once.
+3. Put them in your private `.env` file (never in chat, screenshots or Git):
+   ```
+   TURSO_DATABASE_URL=libsql://your-database.turso.io
+   TURSO_AUTH_TOKEN=your-token
+   ```
+4. Test the connection (prints status only, never your keys):
+   ```bash
+   python -m laboriq check-turso
+   ```
+5. Optional, to see the dashboard reading from Turso before you have real data, load the **synthetic** demo rows:
+   ```bash
+   python -m laboriq demo-turso
+   ```
+   Pick **My collected data** in the sidebar. The dashboard keeps its red DEMO banner while demo rows are present. Remove them
+   with `python -m laboriq clear-demo`. Demo rows and real rows are never mixed in the same database.
+
+**Deploying on Streamlit Cloud:** open your app's Settings → Secrets and paste the same two names with their values (see
+`.streamlit/secrets.toml.example`). Turso is reached over plain HTTPS, so nothing extra needs installing.
 
 ## 3. Collect real data (when you're ready)
 

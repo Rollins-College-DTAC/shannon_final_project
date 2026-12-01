@@ -12,7 +12,7 @@ import streamlit as st
 from laboriq.analytics import (data_quality_notes, descriptive_stats, detect_anomalies, salary_summary,
                                weekly_counts)
 from laboriq.config import DEFAULT_DB, OCCUPATION_LABELS, REGION_NAME, SOC_CROSSWALK
-from laboriq.db import load_postings, load_table
+from laboriq.db import TursoError, backend_name, load_postings, load_table, turso_configured
 from laboriq.demo import demo_records
 from laboriq.forecasting import STATUS_TEXT, run_forecasts
 from laboriq.pipeline import normalize
@@ -27,9 +27,9 @@ def get_demo():
     return normalize(demo_records(), source="synthetic_demo")
 
 
-@st.cache_data(show_spinner="Reading database...")
-def get_real(db_mtime):  # db_mtime makes the cache refresh when the database file changes
-    return load_postings(DEFAULT_DB)
+@st.cache_data(ttl=300, show_spinner="Reading database...")  # refreshes at least every 5 minutes
+def get_real(backend, file_stamp):  # file_stamp makes the cache refresh when a local database file changes
+    return load_postings()
 
 
 @st.cache_data(show_spinner="Training forecasting models (walk-forward test)...")
@@ -47,21 +47,30 @@ st.caption(f"Labor-market intelligence and forecasting · {REGION_NAME} · techn
 
 with st.sidebar:
     st.header("Data")
-    real_available = DEFAULT_DB.exists()
+    using_turso = turso_configured()
     mode = st.radio("Source", ["Demo data (synthetic)", "My collected data"], index=0,
-                    help="Demo data is randomly generated so the dashboard works without API keys.")
-    st.caption("Collect real data with the command line (see README). Credentials stay in your local .env file.")
+                    help="Demo data is randomly generated in memory so the dashboard works without any keys.")
+    st.caption(f"Stored data lives in: **{backend_name()}**. Credentials stay in your local .env file "
+               "(or Streamlit's Secrets box when deployed).")
 
 if mode.startswith("Demo"):
     df = get_demo()
     st.error("**DEMO DATA — SYNTHETIC.** Every number below is randomly generated for software demonstration. "
              "None of it describes the real Orlando job market.", icon="🚧")
 else:
-    df = get_real(DEFAULT_DB.stat().st_mtime if real_available else 0)
-    if df.empty:
-        st.info("No collected postings yet. Switch to demo data, or follow the README to add Adzuna credentials "
-                "and run `python -m laboriq ingest-adzuna`.")
+    try:
+        stamp = 0 if using_turso else (DEFAULT_DB.stat().st_mtime if DEFAULT_DB.exists() else 0)
+        df = get_real(backend_name(), stamp)
+    except TursoError as exc:
+        st.error(f"Could not read from Turso: {exc}")
         st.stop()
+    if df.empty:
+        st.info("No collected postings yet. Switch to demo data, or load some: `python -m laboriq demo-turso` "
+                "(synthetic demo rows) or `python -m laboriq daily` (real data; see README).")
+        st.stop()
+    if df["is_demo"].astype(bool).any():
+        st.error("**DEMO DATA — SYNTHETIC.** The database holds synthetic demo rows (loaded with `demo-turso`). "
+                 "None of it describes the real Orlando job market.", icon="🚧")
 
 occupations = sorted(o for o in df["occupation"].unique() if o in OCCUPATION_LABELS)
 with st.sidebar:
@@ -190,8 +199,12 @@ with tab_fc:
 
 # ---- Benchmarks --------------------------------------------------------------------------------------
 with tab_bench:
-    wages = load_table("oews_wages", DEFAULT_DB)
-    onet = load_table("onet_skills", DEFAULT_DB)
+    try:
+        wages = load_table("oews_wages")
+        onet = load_table("onet_skills")
+    except TursoError as exc:
+        st.warning(f"Benchmarks unavailable (could not read Turso): {exc}")
+        wages, onet = pd.DataFrame(), pd.DataFrame()
     st.subheader("BLS OEWS wages and employment (Orlando metro)")
     if wages.empty:
         st.info("No OEWS data imported yet. Download the metro-area file from BLS and run "
