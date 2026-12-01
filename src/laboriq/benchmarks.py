@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from .config import OEWS_AREA_CODE
+from .config import OEWS_AREA_CODE, SOC_CROSSWALK
 from .db import now_utc, replace_rows
 
 
@@ -72,7 +72,7 @@ def load_onet_skills(path, db_path=None) -> pd.DataFrame:
     """Read the O*NET 'Skills' file (Skills.txt or Skills.xlsx) and store importance/level per skill.
 
     Expected columns: O*NET-SOC Code, Title (optional), Element Name, Scale ID, Data Value.
-    Scale IM = importance, LV = level. Detailed O*NET codes (15-1252.00) are averaged up to 6-digit SOC.
+    Scale IM = importance, LV = level. Detailed O*NET codes (15-1252.00) are averaged up to 6-digit SOC. Only the SOC codes in config.SOC_CROSSWALK are stored.
     """
     df = _read_table(path)
     required = {"O*NET-SOC Code", "Element Name", "Scale ID", "Data Value"}
@@ -94,5 +94,8 @@ def load_onet_skills(path, db_path=None) -> pd.DataFrame:
         "source_file": Path(path).name,
         "imported_at": now_utc(),
     })
+    # Keep only the SOC codes used by the project's ten occupations (keeps the database small and the import fast).
+    wanted = {code for codes in SOC_CROSSWALK.values() for code in codes}
+    out = out[out["soc_code"].isin(wanted)].reset_index(drop=True)
     replace_rows("onet_skills", out, db_path)
     return out

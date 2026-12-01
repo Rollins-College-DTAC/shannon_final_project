@@ -102,3 +102,15 @@ def test_skill_trends_detect_rising_skill_and_flag_small_samples(demo_df):
     tiny = skill_trends(demo_df.head(40), min_postings=30)
     assert tiny.empty or tiny["low_sample"].all()
     assert skill_demand(demo_df, "data_analyst")["skill"].iloc[0] in {"SQL", "Excel", "Tableau", "Power BI", "Python", "Statistics", "Data Visualization"}
+
+
+def test_onet_import_keeps_only_project_soc_codes(tmp_path):
+    f = tmp_path / "Skills.txt"
+    rows = []
+    for code in ["15-1252.00", "27-1011.00"]:          # software developer (kept) vs art director (dropped)
+        for scale, val in [("IM", "4.0"), ("LV", "5.0")]:
+            rows.append({"O*NET-SOC Code": code, "Title": "x", "Element Name": "Programming",
+                         "Scale ID": scale, "Data Value": val})
+    pd.DataFrame(rows).to_csv(f, sep="\t", index=False)
+    out = load_onet_skills(f, db_path=tmp_path / "t.sqlite")
+    assert list(out["soc_code"]) == ["15-1252"]
