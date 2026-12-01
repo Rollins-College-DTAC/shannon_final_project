@@ -13,3 +13,6 @@ data/raw/*
 data/processed/*
 !data/processed/.gitkeep
 *.sqlite
+
+# Portfolio build output (rebuilt by GitHub Actions)
+_site/
