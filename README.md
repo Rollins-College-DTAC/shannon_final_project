@@ -23,7 +23,8 @@ O*NET skill benchmarks alongside.
 | Baseline / Ridge / Random Forest forecasts | `src/laboriq/forecasting.py` |
 | Synthetic demo data | `src/laboriq/demo.py` |
 | Command-line tools | `src/laboriq/cli.py` |
-| Dashboard | `app.py` |
+| Dashboard (purple theme in `.streamlit/config.toml`) | `app.py` |
+| Real BLS reference tabs (sectors, ten-year outlook) | `src/laboriq/panels.py`, `src/laboriq/reference.py`, `data/reference/` |
 | Tests | `tests/` |
 | Method details and limits | `docs/METHODOLOGY.md` |
 
@@ -41,7 +42,9 @@ pip install -e .      # one-time: lets `python -m laboriq ...` find the project 
 streamlit run app.py
 ```
 
-The dashboard opens in your browser with a red **DEMO DATA — SYNTHETIC** banner.
+The dashboard opens in your browser with a red **DEMO DATA — SYNTHETIC** banner. It has nine tabs. The **Benchmarks, Sectors and
+Outlook** tabs show real U.S. Bureau of Labor Statistics data and work even when the database holds no postings; the posting,
+skill, anomaly and forecast tabs run on synthetic demo data until you collect real postings.
 
 ## 2. Run the tests
 

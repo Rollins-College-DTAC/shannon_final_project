@@ -10,6 +10,12 @@ Bearer token), sending rows in batches of 200 inside transactions. Settings come
 (`.env` locally, Secrets box on Streamlit Cloud). Safeguards: credentials never appear in messages; an explicit file path always means
 local SQLite; synthetic demo rows are refused in the real database unless loaded by `demo-turso`, and demo and real rows are never mixed.
 
+## Reference data (BLS sectors and outlook)
+Two small CSV files in `data/reference/` hold real figures read from BLS web pages (Economy at a Glance for the Orlando metro area; Occupational
+Outlook Handbook projections for 2025-35). `reference.py` loads and validates them; `panels.py` draws the dashboard tabs. Each row carries its source
+address and retrieval date. Tests check internal consistency (sector jobs sum to the total; each occupation's job change matches its growth percentage).
+Sector data measure net jobs held, not openings; projections are U.S.-wide estimates, and openings include replacement of people who leave.
+
 ## Collection
 One Adzuna search per occupation using the exact title phrase (`what_phrase`) within `ADZUNA_DISTANCE_KM` of the location.
 API calls ≤ occupations × terms × pages. Errors never print credentials.

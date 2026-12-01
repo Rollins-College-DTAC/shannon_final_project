@@ -11,6 +11,14 @@ List employer board tokens in `data/greenhouse_boards.txt` (template: `greenhous
 `python -m laboriq ingest-greenhouse`. Public read-only API: <https://developers.greenhouse.io/job-board.html>. Raw results go to
 `data/raw/greenhouse_*.json`. Only Orlando-area, title-matched jobs are stored. Coverage is limited to the employers you list.
 
+## BLS reference tables (already included, shown on the Sectors and Outlook tabs)
+`data/reference/bls_orlando_sectors.csv` (Orlando job growth by sector, from the BLS
+[Economy at a Glance](https://www.bls.gov/eag/eag.fl_orlando_msa.htm) page) and `data/reference/bls_outlook_2025_35.csv` (U.S. ten-year
+projections by occupation, from the BLS [Occupational Outlook Handbook](https://www.bls.gov/ooh/); one page per occupation, linked in each
+row). Both were read by hand on 2026-12-01; every row records its `source_url` and `retrieved` date. They are **not** refreshed
+automatically: to update them, re-read the BLS page and edit the CSV (and the `retrieved` date). Sector figures count net jobs, not openings,
+and the latest month is preliminary; the projections are national estimates, not Orlando forecasts.
+
 ## BLS OEWS (you download this)
 1. Go to the [BLS OEWS tables page](https://www.bls.gov/oes/tables.htm).
 2. Download the **metropolitan and nonmetropolitan area** file (named like `MSA_M2024_dl.xlsx` inside the zip; the exact name changes by year).

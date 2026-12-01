@@ -1,0 +1,8 @@
+# Dashboard look: shades of purple. This file holds no secrets.
+[theme]
+base = "light"
+primaryColor = "#5B34A8"
+backgroundColor = "#F8F5FC"
+secondaryBackgroundColor = "#ECE6F6"
+textColor = "#1F1535"
+font = "sans serif"

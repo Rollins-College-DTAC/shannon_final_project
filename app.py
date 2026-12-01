@@ -11,14 +11,18 @@ import streamlit as st
 
 from laboriq.analytics import (data_quality_notes, descriptive_stats, detect_anomalies, salary_summary,
                                weekly_counts)
-from laboriq.config import DEFAULT_DB, OCCUPATION_LABELS, REGION_NAME, SOC_CROSSWALK
-from laboriq.db import TursoError, backend_name, load_postings, load_table, turso_configured
+from laboriq.config import DEFAULT_DB, OCCUPATION_LABELS, REGION_NAME
+from laboriq.db import TursoError, backend_name, load_postings, turso_configured
 from laboriq.demo import demo_records
 from laboriq.forecasting import STATUS_TEXT, run_forecasts
+from laboriq.panels import render_about, render_benchmarks, render_outlook, render_sectors
 from laboriq.pipeline import normalize
 from laboriq.skills import skill_demand, skill_trends
 
 st.set_page_config(page_title="LABORIQ", page_icon="📊", layout="wide")
+# Chart colors: purples first, then a few contrasting colors so ten series stay distinguishable.
+px.defaults.color_discrete_sequence = ["#5B34A8", "#B79CF0", "#2E7D6B", "#E0A030", "#8E86A3",
+                                       "#C2417F", "#2F6FB5", "#7C4DCC", "#6B8E23", "#D9C7F7"]
 
 
 # ---- cached data loading (so the page stays fast when you change filters) ----------
@@ -66,7 +70,17 @@ else:
         st.stop()
     if df.empty:
         st.info("No collected postings yet. Switch to demo data, or load some: `python -m laboriq demo-turso` "
-                "(synthetic demo rows) or `python -m laboriq daily` (real data; see README).")
+                "(synthetic demo rows) or `python -m laboriq daily` (real data; see README). "
+                "The real BLS tabs below work without any postings.")
+        t_bench, t_sec, t_out, t_about = st.tabs(["Benchmarks (BLS / O*NET)", "Sectors (BLS)", "Outlook (BLS)", "About & limits"])
+        with t_bench:
+            render_benchmarks(list(OCCUPATION_LABELS))
+        with t_sec:
+            render_sectors()
+        with t_out:
+            render_outlook()
+        with t_about:
+            render_about()
         st.stop()
     if df["is_demo"].astype(bool).any():
         st.error("**DEMO DATA — SYNTHETIC.** The database holds synthetic demo rows (loaded with `demo-turso`). "
@@ -86,8 +100,9 @@ if weekly.empty:
     st.warning("No weekly data for this selection.")
     st.stop()
 
-tab_over, tab_trend, tab_skill, tab_anom, tab_fc, tab_bench, tab_about = st.tabs(
-    ["Overview", "Trends", "Skills", "Anomalies", "4-week forecast", "Benchmarks (BLS / O*NET)", "About & limits"])
+tab_over, tab_trend, tab_skill, tab_anom, tab_fc, tab_bench, tab_sec, tab_out, tab_about = st.tabs(
+    ["Overview", "Trends", "Skills", "Anomalies", "4-week forecast", "Benchmarks (BLS / O*NET)",
+     "Sectors (BLS)", "Outlook (BLS)", "About & limits"])
 
 # ---- Overview --------------------------------------------------------------------------------
 with tab_over:
@@ -199,49 +214,15 @@ with tab_fc:
 
 # ---- Benchmarks --------------------------------------------------------------------------------------
 with tab_bench:
-    try:
-        wages = load_table("oews_wages")
-        onet = load_table("onet_skills")
-    except TursoError as exc:
-        st.warning(f"Benchmarks unavailable (could not read Turso): {exc}")
-        wages, onet = pd.DataFrame(), pd.DataFrame()
-    st.subheader("BLS OEWS wages and employment (Orlando metro)")
-    if wages.empty:
-        st.info("No OEWS data imported yet. Download the metro-area file from BLS and run "
-                "`python -m laboriq import-oews <file>`. See data/README.md.")
-    else:
-        rows = []
-        for occ in chosen:
-            for soc in SOC_CROSSWALK[occ]:
-                hit = wages[wages["soc_code"] == soc]
-                for r in hit.itertuples():
-                    rows.append({"occupation": label(occ), "SOC": soc, "OEWS title": r.occupation_title,
-                                 "employment": r.employment, "annual median wage": r.annual_median_wage,
-                                 "reference year": r.reference_year})
-        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
-        st.caption("The SOC crosswalk in config.py is an approximation; several groups share a SOC code and "
-                   "OEWS is an annual survey, not comparable one-to-one with posting counts.")
-    st.subheader("O*NET skills reference")
-    if onet.empty:
-        st.info("No O*NET data imported yet. Run `python -m laboriq import-onet <Skills file>`.")
-    else:
-        occ_o = st.selectbox("Occupation", chosen, format_func=label, key="onet_occ")
-        socs = SOC_CROSSWALK[occ_o]
-        top = (onet[onet["soc_code"].isin(socs)].groupby("skill")[["importance", "level"]].mean()
-               .sort_values("importance", ascending=False).head(10).reset_index())
-        st.dataframe(top.round(2), hide_index=True, width="stretch")
+    render_benchmarks(chosen)
+
+# ---- Sectors and Outlook (real BLS reference data) ------------------------------------------------------
+with tab_sec:
+    render_sectors()
+
+with tab_out:
+    render_outlook()
 
 # ---- About ----------------------------------------------------------------------------------------------
 with tab_about:
-    st.markdown("""
-**What this is.** A learning/analysis tool for advertised technology jobs in the Orlando-Kissimmee-Sanford area.
-
-**What the numbers mean.** Counts are *postings collected from a job board*, not vacancies or hiring. Boards miss employers,
-repeat listings, and change over time.
-
-**Forecast rules.** Fewer than 16 weeks → no forecast. Fewer than 52 weeks → always labeled *experimental*.
-A machine-learning model is only called *validated* if it beats a simple moving-average baseline by 5%+ in walk-forward testing.
-
-**Known limits.** Keyword matching misclassifies some titles and skills; salary fields are often missing; a single
-collection run undercounts older weeks; BLS SOC codes do not map one-to-one to job titles.
-""")
+    render_about()
