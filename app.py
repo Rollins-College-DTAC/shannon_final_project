@@ -84,7 +84,7 @@ else:
             render_about()
         st.stop()
     if df["is_demo"].astype(bool).any():
-        st.error("**DEMO DATA — SYNTHETIC.** The database holds synthetic demo rows (loaded with `demo-turso`), so the "
+        st.error("**DEMO DATA — SYNTHETIC.** The database holds synthetic demo rows, so the "
                  "posting-based tabs show invented data. The **Benchmarks, Sectors and Outlook** tabs show real BLS "
                  "data.", icon="🚧")
 
