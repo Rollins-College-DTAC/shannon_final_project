@@ -59,8 +59,9 @@ with st.sidebar:
 
 if mode.startswith("Demo"):
     df = get_demo()
-    st.error("**DEMO DATA — SYNTHETIC.** Every number below is randomly generated for software demonstration. "
-             "None of it describes the real Orlando job market.", icon="🚧")
+    st.error("**DEMO DATA — SYNTHETIC.** The Overview, Trends, Skills, Anomalies and Forecast tabs use randomly "
+             "generated postings for software demonstration; none of it describes the real Orlando job market. "
+             "The **Benchmarks, Sectors and Outlook** tabs show real BLS data.", icon="🚧")
 else:
     try:
         stamp = 0 if using_turso else (DEFAULT_DB.stat().st_mtime if DEFAULT_DB.exists() else 0)
@@ -83,8 +84,9 @@ else:
             render_about()
         st.stop()
     if df["is_demo"].astype(bool).any():
-        st.error("**DEMO DATA — SYNTHETIC.** The database holds synthetic demo rows (loaded with `demo-turso`). "
-                 "None of it describes the real Orlando job market.", icon="🚧")
+        st.error("**DEMO DATA — SYNTHETIC.** The database holds synthetic demo rows (loaded with `demo-turso`), so the "
+                 "posting-based tabs show invented data. The **Benchmarks, Sectors and Outlook** tabs show real BLS "
+                 "data. Remove the demo rows with `python -m laboriq clear-demo`.", icon="🚧")
 
 occupations = sorted(o for o in df["occupation"].unique() if o in OCCUPATION_LABELS)
 with st.sidebar:
