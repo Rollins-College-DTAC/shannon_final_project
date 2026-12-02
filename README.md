@@ -69,12 +69,12 @@ tables, and a deployed Streamlit app can read the same data.
    ```bash
    python -m laboriq check-turso
    ```
-5. Optional, to see the dashboard reading from Turso before you have real data, load the **synthetic** demo rows:
+5. Optional, to test the database path before you have real data, load **synthetic** demo rows:
    ```bash
    python -m laboriq demo-turso
    ```
-   Pick **My collected data** in the sidebar. The dashboard keeps its red DEMO banner while demo rows are present. Remove them
-   with `python -m laboriq clear-demo`. Demo rows and real rows are never mixed in the same database.
+   In the dashboard, **My collected data** hides synthetic rows (a small sidebar note says how many), so that mode only ever shows real
+   data. Remove the demo rows with `python -m laboriq clear-demo`. Demo rows and real rows are never mixed in the same database.
 
 **Deploying on Streamlit Cloud:** open your app's Settings → Secrets and paste the same two names with their values (see
 `.streamlit/secrets.toml.example`). Turso is reached over plain HTTPS, so nothing extra needs installing.

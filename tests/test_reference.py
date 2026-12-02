@@ -56,6 +56,6 @@ def test_dashboard_shows_real_bls_tabs_even_with_no_postings(monkeypatch, tmp_pa
     at.radio[0].set_value("My collected data").run()
     assert not at.exception
     assert len(at.tabs) == 4                                                          # Benchmarks, Sectors, Outlook, About
-    assert any("No collected postings yet" in i.value for i in at.info)
+    assert any("No real collected postings yet" in i.value for i in at.info)
     assert any("REAL DATA" in i.value for i in at.info)                               # sector/outlook banners render
     st.cache_data.clear()
