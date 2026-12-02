@@ -69,14 +69,9 @@ else:
     except TursoError as exc:
         st.error(f"Could not read from Turso: {exc}")
         st.stop()
-    n_demo = int(df["is_demo"].astype(bool).sum()) if not df.empty else 0
-    if n_demo:
-        df = df[~df["is_demo"].astype(bool)]    # this mode shows only real postings, so no demo banner is needed
-        with st.sidebar:
-            st.caption(f"{n_demo:,} synthetic demo rows in the database are hidden in this mode.")
     if df.empty:
-        st.info("No real collected postings yet. Switch to demo data to see the posting features on invented data, "
-                "or run `python -m laboriq daily` once a data source is set up (see README). "
+        st.info("No collected postings yet. Switch to demo data, or load some: `python -m laboriq demo-turso` "
+                "(synthetic demo rows) or `python -m laboriq daily` (real data; see README). "
                 "The real BLS tabs below work without any postings.")
         t_bench, t_sec, t_out, t_about = st.tabs(["Benchmarks (BLS / O*NET)", "Sectors (BLS)", "Outlook (BLS)", "About & limits"])
         with t_bench:
@@ -88,6 +83,10 @@ else:
         with t_about:
             render_about()
         st.stop()
+    if df["is_demo"].astype(bool).any():
+        st.error("**DEMO DATA — SYNTHETIC.** The database holds synthetic demo rows (loaded with `demo-turso`), so the "
+                 "posting-based tabs show invented data. The **Benchmarks, Sectors and Outlook** tabs show real BLS "
+                 "data. Remove the demo rows with `python -m laboriq clear-demo`.", icon="🚧")
 
 occupations = sorted(o for o in df["occupation"].unique() if o in OCCUPATION_LABELS)
 with st.sidebar:

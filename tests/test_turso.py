@@ -189,7 +189,7 @@ def test_cli_turso_commands_without_settings_explain_what_to_do(capsys):
     assert cli.main(["demo-turso"]) == 1
 
 
-def test_dashboard_reads_from_turso_and_hides_demo_rows(turso):
+def test_dashboard_reads_from_turso_and_labels_demo_rows(turso):
     from pathlib import Path
 
     import streamlit as st
@@ -199,7 +199,6 @@ def test_dashboard_reads_from_turso_and_hides_demo_rows(turso):
     at = AppTest.from_file(str(Path(__file__).parents[1] / "app.py"), default_timeout=180).run()
     at.radio[0].set_value("My collected data").run()
     assert not at.exception
-    assert not at.error                                              # no red banner: demo rows are hidden in this mode
-    assert any("hidden" in c.value for c in at.sidebar.caption)      # a small note says demo rows are hidden
-    assert len(at.tabs) == 4                                         # only the real BLS tabs and About remain
+    assert any("database holds synthetic demo rows" in e.value for e in at.error)
+    assert len(at.tabs) == 9
     st.cache_data.clear()
