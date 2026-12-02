@@ -86,7 +86,7 @@ else:
     if df["is_demo"].astype(bool).any():
         st.error("**DEMO DATA — SYNTHETIC.** The database holds synthetic demo rows (loaded with `demo-turso`), so the "
                  "posting-based tabs show invented data. The **Benchmarks, Sectors and Outlook** tabs show real BLS "
-                 "data. Remove the demo rows with `python -m laboriq clear-demo`.", icon="🚧")
+                 "data.", icon="🚧")
 
 occupations = sorted(o for o in df["occupation"].unique() if o in OCCUPATION_LABELS)
 with st.sidebar:
