@@ -13,7 +13,7 @@ def test_dashboard_runs_in_demo_mode_with_warning_and_no_credentials(monkeypatch
     at = AppTest.from_file(APP, default_timeout=180).run()
     assert not at.exception
     assert any("DEMO DATA" in e.value for e in at.error)
-    assert len(at.tabs) == 9
+    assert len(at.tabs) == 10
 
 
 def test_cli_demo_db_writes_separate_marked_database(tmp_path, capsys):

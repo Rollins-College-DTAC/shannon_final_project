@@ -15,7 +15,7 @@ from laboriq.config import DEFAULT_DB, OCCUPATION_LABELS, REGION_NAME
 from laboriq.db import TursoError, backend_name, load_postings, turso_configured
 from laboriq.demo import demo_records
 from laboriq.forecasting import STATUS_TEXT, run_forecasts
-from laboriq.panels import render_about, render_benchmarks, render_outlook, render_sectors
+from laboriq.panels import render_about, render_benchmarks, render_openings, render_outlook, render_sectors
 from laboriq.pipeline import normalize
 from laboriq.skills import skill_demand, skill_trends
 
@@ -61,7 +61,7 @@ if mode.startswith("Demo"):
     df = get_demo()
     st.error("**DEMO DATA — SYNTHETIC.** The Overview, Trends, Skills, Anomalies and Forecast tabs use randomly "
              "generated postings for software demonstration; none of it describes the real Orlando job market. "
-             "The **Benchmarks, Sectors and Outlook** tabs show real BLS data.", icon="🚧")
+             "The **Benchmarks, Sectors, Outlook and Openings** tabs show real BLS data.", icon="🚧")
 else:
     try:
         stamp = 0 if using_turso else (DEFAULT_DB.stat().st_mtime if DEFAULT_DB.exists() else 0)
@@ -73,20 +73,23 @@ else:
         st.info("No collected postings yet. Switch to demo data, or load some: `python -m laboriq demo-turso` "
                 "(synthetic demo rows) or `python -m laboriq daily` (real data; see README). "
                 "The real BLS tabs below work without any postings.")
-        t_bench, t_sec, t_out, t_about = st.tabs(["Benchmarks (BLS / O*NET)", "Sectors (BLS)", "Outlook (BLS)", "About & limits"])
+        t_bench, t_sec, t_out, t_open, t_about = st.tabs(["Benchmarks (BLS / O*NET)", "Sectors (BLS)", "Outlook (BLS)",
+                                                          "Openings (BLS)", "About & limits"])
         with t_bench:
             render_benchmarks(list(OCCUPATION_LABELS))
         with t_sec:
             render_sectors()
         with t_out:
             render_outlook()
+        with t_open:
+            render_openings()
         with t_about:
             render_about()
         st.stop()
     if df["is_demo"].astype(bool).any():
         st.error("**DEMO DATA — SYNTHETIC.** The database holds synthetic demo rows, so the "
-                 "posting-based tabs show invented data. The **Benchmarks, Sectors and Outlook** tabs show real BLS "
-                 "data.", icon="🚧")
+                 "posting-based tabs show invented data. The **Benchmarks, Sectors, Outlook and Openings** tabs show real "
+                 "BLS data.", icon="🚧")
 
 occupations = sorted(o for o in df["occupation"].unique() if o in OCCUPATION_LABELS)
 with st.sidebar:
@@ -102,9 +105,9 @@ if weekly.empty:
     st.warning("No weekly data for this selection.")
     st.stop()
 
-tab_over, tab_trend, tab_skill, tab_anom, tab_fc, tab_bench, tab_sec, tab_out, tab_about = st.tabs(
+tab_over, tab_trend, tab_skill, tab_anom, tab_fc, tab_bench, tab_sec, tab_out, tab_open, tab_about = st.tabs(
     ["Overview", "Trends", "Skills", "Anomalies", "4-week forecast", "Benchmarks (BLS / O*NET)",
-     "Sectors (BLS)", "Outlook (BLS)", "About & limits"])
+     "Sectors (BLS)", "Outlook (BLS)", "Openings (BLS)", "About & limits"])
 
 # ---- Overview --------------------------------------------------------------------------------
 with tab_over:
@@ -224,6 +227,9 @@ with tab_sec:
 
 with tab_out:
     render_outlook()
+
+with tab_open:
+    render_openings()
 
 # ---- About ----------------------------------------------------------------------------------------------
 with tab_about:

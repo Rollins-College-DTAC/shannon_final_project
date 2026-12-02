@@ -200,5 +200,5 @@ def test_dashboard_reads_from_turso_and_labels_demo_rows(turso):
     at.radio[0].set_value("My collected data").run()
     assert not at.exception
     assert any("database holds synthetic demo rows" in e.value for e in at.error)
-    assert len(at.tabs) == 9
+    assert len(at.tabs) == 10
     st.cache_data.clear()

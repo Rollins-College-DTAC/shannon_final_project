@@ -14,7 +14,7 @@ local SQLite; synthetic demo rows are refused in the real database unless loaded
 Two small CSV files in `data/reference/` hold real figures read from BLS web pages (Economy at a Glance for the Orlando metro area; Occupational
 Outlook Handbook projections for 2025-35). `reference.py` loads and validates them; `panels.py` draws the dashboard tabs. Each row carries its source
 address and retrieval date. Tests check internal consistency (sector jobs sum to the total; each occupation's job change matches its growth percentage).
-Sector data measure net jobs held, not openings; projections are U.S.-wide estimates, and openings include replacement of people who leave.
+Job openings (JOLTS, `bls_jolts_openings.csv`: four monthly series with BLS series IDs, U.S. industry and Florida all-industry, seasonally adjusted, newest U.S. month preliminary) come from a monthly employer survey; they are national by industry, not Orlando. Sector data measure net jobs held, not openings; projections are U.S.-wide estimates, and openings include replacement of people who leave.
 
 ## Collection
 One Adzuna search per occupation using the exact title phrase (`what_phrase`) within `ADZUNA_DISTANCE_KM` of the location.

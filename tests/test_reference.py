@@ -55,7 +55,35 @@ def test_dashboard_shows_real_bls_tabs_even_with_no_postings(monkeypatch, tmp_pa
     at = AppTest.from_file(APP, default_timeout=180).run()
     at.radio[0].set_value("My collected data").run()
     assert not at.exception
-    assert len(at.tabs) == 4                                                          # Benchmarks, Sectors, Outlook, About
+    assert len(at.tabs) == 5                                                          # Benchmarks, Sectors, Outlook, About
     assert any("No collected postings yet" in i.value for i in at.info)
     assert any("REAL DATA" in i.value for i in at.info)                               # sector/outlook banners render
     st.cache_data.clear()
+
+
+def test_openings_file_is_complete_and_current():
+    from laboriq.reference import load_openings, year_over_year
+    op = load_openings()
+    assert op["series_id"].nunique() == 4 and len(op) == 510
+    for sid, g in op.groupby("series_id"):                                   # no missing months in any series
+        months = pd.date_range(g["month"].min(), g["month"].max(), freq="MS")
+        assert list(g["month"]) == list(months), sid
+    assert (op["openings_thousands"] > 0).all()
+    assert op["source_url"].str.startswith("https://data.bls.gov/timeseries/JTS").all()
+    latest = op.sort_values("month").groupby("series_id").tail(1).set_index("geography", append=True)
+    us = op[op["geography"] == "United States"]
+    assert us["month"].max() == pd.Timestamp("2026-10-01") and us.loc[us["month"] == us["month"].max(), "preliminary"].all()
+    fl = op[op["geography"] == "Florida"]
+    assert fl["month"].max() == pd.Timestamp("2025-12-01") and not fl["preliminary"].any()
+
+
+def test_openings_year_over_year_matches_the_published_values():
+    from laboriq.reference import load_openings, year_over_year
+    y = year_over_year(load_openings()).set_index("label")
+    info, biz = y.loc["Information (U.S.)"], y.loc["Professional and business services (U.S.)"]
+    assert (info["latest"], info["year_earlier"]) == (81, 117) and round(info["pct_change"]) == -31
+    assert (biz["latest"], biz["year_earlier"]) == (1441, 1268) and round(biz["pct_change"]) == 14
+    tot = y.loc["All industries (total nonfarm) (U.S.)"]
+    assert (tot["latest"], tot["year_earlier"]) == (7739, 7170) and round(tot["pct_change"]) == 8
+    fl = y.loc["All industries (total nonfarm) (Florida)"]
+    assert (fl["latest"], fl["year_earlier"]) == (404, 443) and round(fl["pct_change"]) == -9

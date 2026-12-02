@@ -6,11 +6,12 @@ from __future__ import annotations
 
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 
 from .config import OCCUPATION_LABELS, SOC_CROSSWALK
 from .db import TursoError, load_table
-from .reference import load_outlook, load_sectors
+from .reference import load_openings, load_outlook, load_sectors, year_over_year
 
 PURPLE = "#7C4DCC"
 GREY = "#8E86A3"
@@ -132,6 +133,45 @@ def render_outlook():
                "linked in data/reference/bls_outlook_2025_35.csv.")
 
 
+def render_openings():
+    """Monthly job openings from BLS JOLTS (national by industry, plus Florida), from data/reference/."""
+    try:
+        op = load_openings()
+    except ValueError as exc:
+        st.warning(str(exc))
+        return
+    yoy = year_over_year(op)
+    st.info("**REAL DATA** — BLS Job Openings and Labor Turnover Survey (JOLTS): job openings, seasonally adjusted. "
+            "The industry series are national; Florida is all industries combined.", icon="✅")
+    cols = st.columns(len(yoy))
+    for col, r in zip(cols, yoy.itertuples()):
+        when = r.latest_month.strftime("%b %Y") + (" (prelim.)" if r.preliminary else "")
+        col.metric(r.label, f"{r.latest:,.0f}k", f"{r.pct_change:+.0f}% vs a year earlier")
+        col.caption(when)
+    labels = list(dict.fromkeys(op["label"]))
+    pick = st.selectbox("Series", labels, key="openings_series")
+    one = op[op["label"] == pick]
+    fig = px.line(one, x="month", y="openings_thousands", title=f"Job openings per month: {pick}",
+                  color_discrete_sequence=[PURPLE])
+    last = one.iloc[-1]
+    if last["preliminary"]:
+        fig.add_trace(go.Scatter(x=[last["month"]], y=[last["openings_thousands"]], mode="markers", name="preliminary",
+                                 marker=dict(size=12, color="#1F1535", symbol="diamond")))
+    fig.update_layout(xaxis_title=None, yaxis_title="openings (thousands)", legend_title=None, height=420)
+    st.plotly_chart(fig)
+    show = yoy.assign(latest_month=yoy["latest_month"].dt.strftime("%b %Y"),
+                      year_earlier_month=yoy["year_earlier_month"].dt.strftime("%b %Y"))[
+        ["label", "latest_month", "latest", "year_earlier_month", "year_earlier", "pct_change"]].rename(columns={
+            "label": "series", "latest_month": "latest month", "latest": "openings (thousands)",
+            "year_earlier_month": "year earlier", "year_earlier": "openings then (thousands)", "pct_change": "change (%)"})
+    st.dataframe(show.round(1), hide_index=True, width="stretch")
+    st.caption("Openings are jobs employers say they have open and want to fill, from a monthly survey of employers. "
+               "Industry figures are U.S.-wide, not Orlando; Florida is the closest local series (all industries). Single "
+               "months can swing a lot, especially for small industries such as Information, so read trends, not one month. "
+               "The newest value is preliminary and may be revised. "
+               f"Source: BLS JOLTS series {', '.join(dict.fromkeys(op['series_id']))} (read {op['retrieved'].iloc[0]}).")
+
+
 def render_about():
     st.markdown("""
 **What this is.** A learning/analysis tool for advertised technology jobs in the Orlando-Kissimmee-Sanford area.
@@ -139,7 +179,7 @@ def render_about():
 **What the numbers mean.** Counts are *postings collected from a job board*, not vacancies or hiring. Boards miss employers,
 repeat listings, and change over time.
 
-**Real vs demo.** The Benchmarks, Sectors and Outlook tabs show real U.S. Bureau of Labor Statistics data. The posting,
+**Real vs demo.** The Benchmarks, Sectors, Outlook and Openings tabs show real U.S. Bureau of Labor Statistics data. The posting,
 skill, anomaly and forecast tabs run on synthetic demo data until real postings are collected, and a banner says so.
 
 **Forecast rules.** Fewer than 16 weeks → no forecast. Fewer than 52 weeks → always labeled *experimental*.

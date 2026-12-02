@@ -19,6 +19,13 @@ row). Both were read by hand on 2026-12-01; every row records its `source_url` a
 automatically: to update them, re-read the BLS page and edit the CSV (and the `retrieved` date). Sector figures count net jobs, not openings,
 and the latest month is preliminary; the projections are national estimates, not Orlando forecasts.
 
+## BLS JOLTS job openings (already included, shown on the Openings tab)
+`data/reference/bls_jolts_openings.csv` holds monthly job openings (thousands, seasonally adjusted) from the BLS Job Openings and Labor Turnover
+Survey: U.S. Information, U.S. Professional and business services, U.S. all industries, and Florida all industries, 2016 onward. Each row records
+its BLS series ID and web address (`https://data.bls.gov/timeseries/<series id>`) and the day it was read (2026-12-01). The newest U.S. month
+(October 2026) is preliminary; the Florida series I read ended in December 2025. These are national industry figures, not Orlando. To refresh them,
+re-read the series pages on data.bls.gov and update the CSV and its `retrieved` date.
+
 ## BLS OEWS (you download this)
 1. Go to the [BLS OEWS tables page](https://www.bls.gov/oes/tables.htm).
 2. Download the **metropolitan and nonmetropolitan area** file (named like `MSA_M2024_dl.xlsx` inside the zip; the exact name changes by year).
